@@ -1,0 +1,31 @@
+{
+  "name": "studio3d-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Express + MongoDB API for Studio3D Product Viewer (GLB/GLTF uploads & viewer settings)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "generate:models": "node src/scripts/generateSampleModels.js",
+    "seed": "node src/scripts/seed.js",
+    "test:smoke": "node src/scripts/smokeTest.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "multer": "^2.5.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
