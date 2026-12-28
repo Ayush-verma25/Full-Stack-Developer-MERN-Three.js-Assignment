@@ -106,6 +106,8 @@ export function Header({
           type="button"
           onClick={onToggleInspector}
           title={inspectorOpen ? 'Hide Inspector' : 'Show Inspector'}
+          aria-label={inspectorOpen ? 'Hide Inspector' : 'Show Inspector'}
+          aria-expanded={inspectorOpen}
           className="h-8 w-8 rounded-lg bg-white hover:bg-studio-bg text-studio-ink border border-studio-line flex items-center justify-center transition-colors"
         >
           {inspectorOpen ? (

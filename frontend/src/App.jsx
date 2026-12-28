@@ -344,8 +344,8 @@ export default function App() {
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Main Split Workspace */}
-      <main className="flex-1 min-h-0 flex flex-col lg:flex-row relative overflow-hidden">
-        <div className="relative flex-1 min-h-0 h-full">
+      <main className="flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row relative overflow-hidden">
+        <div className="relative flex-1 min-h-0 min-w-0 h-full overflow-hidden">
           <ViewerCanvas
             ref={viewerRef}
             modelUrl={activeModel?.fileUrl}

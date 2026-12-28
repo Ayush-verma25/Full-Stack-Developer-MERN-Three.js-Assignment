@@ -169,7 +169,7 @@ export const ViewerCanvas = forwardRef(function ViewerCanvas(
 
   return (
     <div
-      className="relative flex-1 h-full w-full overflow-hidden select-none"
+      className="relative flex-1 min-w-0 min-h-0 h-full w-full overflow-hidden select-none"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
