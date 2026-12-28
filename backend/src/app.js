@@ -13,9 +13,11 @@ export function createApp({ beforeApiMiddleware = null } = {}) {
 
   app.set('trust proxy', 1);
 
+  const normalizeOrigin = (value) => value.trim().replace(/\/+$/, '');
+
   const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
     .split(',')
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   app.use(
@@ -30,28 +32,32 @@ export function createApp({ beforeApiMiddleware = null } = {}) {
 
   const isOriginAllowed = (origin) => {
     if (!origin) return true;
-    if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
-    if (isDev && localhostPattern.test(origin)) return true;
+    const clean = normalizeOrigin(origin);
+    if (allowedOrigins.includes('*') || allowedOrigins.includes(clean)) return true;
+    if (isDev && localhostPattern.test(clean)) return true;
     return allowedOrigins.some((pattern) => {
       if (!pattern.includes('*')) return false;
       const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-      return new RegExp(`^${escaped}$`).test(origin);
+      return new RegExp(`^${escaped}$`).test(clean);
     });
   };
 
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (isOriginAllowed(origin)) {
-          return callback(null, true);
-        }
-        const err = new Error(`Origin ${origin} not allowed by CORS policy.`);
-        err.statusCode = 403;
-        return callback(err);
-      },
-      credentials: true,
-    })
-  );
+  const corsMiddleware = cors({
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) {
+        return callback(null, true);
+      }
+      const err = new Error(`Origin ${origin} not allowed by CORS policy.`);
+      err.statusCode = 403;
+      return callback(err);
+    },
+    credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  app.use(corsMiddleware);
+  app.options('*', corsMiddleware);
 
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use(express.json({ limit: '2mb' }));
@@ -80,6 +86,21 @@ export function createApp({ beforeApiMiddleware = null } = {}) {
   if (beforeApiMiddleware) {
     app.use('/api', beforeApiMiddleware);
   }
+
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      service: 'studio3d-backend',
+      message: 'Studio3D MERN + Three.js API is running.',
+      endpoints: {
+        health: '/api/health',
+        models: '/api/models',
+        upload: 'POST /api/models/upload',
+        settings: '/api/settings',
+        uploads: '/uploads/:filename',
+      },
+    });
+  });
 
   app.get('/api/health', (_req, res) => {
     const db = getDatabaseStatus();

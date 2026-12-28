@@ -7,10 +7,12 @@ function resolveUrl(path) {
 }
 
 async function request(path, options = {}) {
+  const isFormData = options.body instanceof FormData;
+  const hasBody = options.body !== undefined && options.body !== null;
   const res = await fetch(resolveUrl(path), {
     ...options,
     headers: {
-      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(hasBody && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(options.headers || {}),
     },
   });
