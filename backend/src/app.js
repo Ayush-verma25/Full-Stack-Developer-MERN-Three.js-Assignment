@@ -3,13 +3,15 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { getDatabaseStatus } from './config/db.js';
-import { getUploadDir } from './config/storage.js';
+import { getBundledUploadDir, getUploadDir } from './config/storage.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import modelRoutes from './routes/modelRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 
-export function createApp() {
+export function createApp({ beforeApiMiddleware = null } = {}) {
   const app = express();
+
+  app.set('trust proxy', 1);
 
   const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
     .split(',')
@@ -26,15 +28,21 @@ export function createApp() {
   const isDev = process.env.NODE_ENV !== 'production';
   const localhostPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
+  const isOriginAllowed = (origin) => {
+    if (!origin) return true;
+    if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
+    if (isDev && localhostPattern.test(origin)) return true;
+    return allowedOrigins.some((pattern) => {
+      if (!pattern.includes('*')) return false;
+      const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+      return new RegExp(`^${escaped}$`).test(origin);
+    });
+  };
+
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (
-          !origin ||
-          allowedOrigins.includes('*') ||
-          allowedOrigins.includes(origin) ||
-          (isDev && localhostPattern.test(origin))
-        ) {
+        if (isOriginAllowed(origin)) {
           return callback(null, true);
         }
         const err = new Error(`Origin ${origin} not allowed by CORS policy.`);
@@ -49,21 +57,29 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // Serve stored GLB/GLTF models with proper MIME types and caching headers
-  app.use(
-    '/uploads',
-    express.static(getUploadDir(), {
-      maxAge: '1h',
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.glb')) {
-          res.setHeader('Content-Type', 'model/gltf-binary');
-        } else if (filePath.endsWith('.gltf')) {
-          res.setHeader('Content-Type', 'model/gltf+json');
-        }
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-      },
-    })
-  );
+  const staticOptions = {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.glb')) {
+        res.setHeader('Content-Type', 'model/gltf-binary');
+      } else if (filePath.endsWith('.gltf')) {
+        res.setHeader('Content-Type', 'model/gltf+json');
+      }
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  };
+
+  // Serve writable uploads first, then fallback to bundled starter catalog GLBs (Vercel-safe)
+  const uploadDir = getUploadDir();
+  const bundledDir = getBundledUploadDir();
+  app.use('/uploads', express.static(uploadDir, staticOptions));
+  if (bundledDir !== uploadDir) {
+    app.use('/uploads', express.static(bundledDir, staticOptions));
+  }
+
+  if (beforeApiMiddleware) {
+    app.use('/api', beforeApiMiddleware);
+  }
 
   app.get('/api/health', (_req, res) => {
     const db = getDatabaseStatus();

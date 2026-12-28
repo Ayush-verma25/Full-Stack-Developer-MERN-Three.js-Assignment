@@ -7,8 +7,19 @@ const __dirname = path.dirname(__filename);
 
 export const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
 
+export function getBundledUploadDir() {
+  return path.resolve(BACKEND_ROOT, 'uploads');
+}
+
 export function getUploadDir() {
+  // Vercel serverless filesystem is read-only outside /tmp
+  if (process.env.VERCEL && !process.env.UPLOAD_DIR) {
+    return '/tmp/studio3d-uploads';
+  }
   const configured = process.env.UPLOAD_DIR || './uploads';
+  if (process.env.VERCEL && configured === './uploads') {
+    return '/tmp/studio3d-uploads';
+  }
   return path.isAbsolute(configured) ? configured : path.resolve(BACKEND_ROOT, configured);
 }
 

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
-import { getUploadDir } from '../config/storage.js';
+import { getBundledUploadDir } from '../config/storage.js';
 import { ModelAsset } from '../models/ModelAsset.js';
 import { ViewerSetting } from '../models/ViewerSetting.js';
 
@@ -100,7 +100,7 @@ const SEEDED_MODELS = [
 ];
 
 export async function seedCatalog({ silent = false } = {}) {
-  const uploadDir = getUploadDir();
+  const uploadDir = getBundledUploadDir();
 
   for (const item of SEEDED_MODELS) {
     const filePath = path.join(uploadDir, item.storageKey);
