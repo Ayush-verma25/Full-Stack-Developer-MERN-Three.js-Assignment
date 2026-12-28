@@ -1,0 +1,18 @@
+{
+  "name": "studio3d-product-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MERN + Three.js 3D Product Viewer inspired by ARnxt and Design247Pro",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "seed": "npm --prefix backend run seed",
+    "generate:models": "npm --prefix backend run generate:models",
+    "start": "npm --prefix backend start"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
